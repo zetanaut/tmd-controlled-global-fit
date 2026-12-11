@@ -1,0 +1,357 @@
+\documentclass[aps,prd,reprint,nofootinbib]{revtex4-2}
+\usepackage{amsmath,amssymb,graphicx,booktabs}
+\usepackage[hidelinks,pdfauthor={Ishara Fernando and Dustin Keller},pdftitle={Global extraction of unpolarized transverse-momentum-dependent distributions from a joint deep neural-network fit to Drell-Yan and semi-inclusive deep-inelastic scattering}]{hyperref}
+\graphicspath{{figs/}}
+\newcommand{\kt}{k_T}
+\newcommand{\bt}{b_T}
+\newcommand{\xf}{x f_1}
+\newcommand{\zd}{z D_1}
+\begin{document}
+\title{Global extraction of unpolarized transverse-momentum-dependent distributions from a joint deep neural-network fit to Drell--Yan and semi-inclusive deep-inelastic scattering}
+\author{Ishara Fernando}
+\author{Dustin Keller}
+\affiliation{University of Virginia, Charlottesville, Virginia, USA}
+\date{December 11, 2026}
+\begin{abstract}
+We extract unpolarized transverse-momentum-dependent quark distributions from Drell--Yan spectra and semi-inclusive deep-inelastic multiplicities. In a joint fit to 764 measurements, a neural network parametrizes the nonperturbative proton and fragmentation functions and a common nonperturbative correction to Collins--Soper evolution. Across 22 fits at $\chi^2/N\simeq1.6$, the relative spreads of the proton $u$ and $d$ peaks at $k_T=0$ and $Q=2.29$ GeV grow from a few percent at $x=0.25$ to roughly half the mean $u$ peak and nearly the full mean $d$ peak at $x=0.087$. In a noiseless closure test, an independent refit reaches $\chi^2/N=0.0095$ on the generated spectra. The four proton peaks tested at $x=0.25$ and 0.41 lie 2--4\% below their inputs, while the magnitude of the nonperturbative evolution kernel at $b_T=2~\mathrm{GeV}^{-1}$ differs by 29\%. We report the variation across initializations separately from the response to experimental fluctuations and to collinear parton distributions and fragmentation functions. Refits to four common experimental fluctuations give a first estimate of the experimental contribution.
+\end{abstract}
+\maketitle
+\raggedbottom
+
+\section{Introduction}
+In Drell--Yan (DY) production the transverse momentum of a lepton pair depends on the transverse motion of partons in both incident hadrons. In semi-inclusive deep-inelastic scattering (SIDIS) the observed hadron also acquires transverse momentum in fragmentation. Fitting the two processes together helps disentangle the proton distribution from the fragmentation function. Even so, two fits can give similar spectra with different assignments of transverse momentum to the individual factors. This freedom matters most near $k_T=0$, where the Fourier transform samples the long-distance tail in impact parameter.
+
+Parameterized global fits have described both processes with relatively few nonperturbative shape parameters~\cite{pv17,map22}. Granger \textit{et al.} fit a common incoming distribution and a transverse-distance-dependent evolution function to DY data, then used symbolic regression to obtain a compact analytic form~\cite{granger}. In the DY analysis of Ref.~\cite{dyonly}, a common neural function described the nonperturbative boundary, with N$^3$LL evolution, NLO hard and small-$b$ matching, and a regulated finite-$b$ transform. Here we allow separate flavor-dependent proton and fragmentation boundaries and fit the nonperturbative part of their common evolution. We compare independent fits at the same $\chi^2/N$ to determine where the data distinguish these flavor distributions.
+
+\section{Experimental data and likelihood}
+\label{sec:data}
+\subsection{Data selection and kinematic reach}
+We use the measurements and initial selection of PV17~\cite{pv17}, which comprise 1,514 HERMES multiplicities, 6,252 COMPASS ratios and 293 DY measurements. The original SIDIS selection requires a positive statistical error, $Q^2>1.4$ GeV$^2$, $0.2<z<0.74$, and $P_{hT}<\min(0.2Q+0.5~\mathrm{GeV},\,0.7Qz+0.5~\mathrm{GeV})$. Here $P_{hT}$ is the measured hadron transverse momentum. The recoil argument of the structure function is $q_T=P_{hT}/z$. Almost a third of the parent SIDIS sample has $P_{hT}/(zQ)\geq1$, where the resummed term is strongly suppressed and the finite-recoil calculation plays a larger role.
+
+We restrict SIDIS to $q_T/Q<0.30$ and $Q\geq2$ GeV. Of the 472 points satisfying these cuts, we exclude one deuteron $K^-$ measurement at $x=0.409$, $z=0.676$ and $P_{hT}=0.564$ GeV. The measured multiplicity is positive, but the calculation gave a negative value in our tests before fitting the ensemble. The DY selection keeps the PV17 mass windows and the fixed-target requirement $q_T\leq0.2Q+0.5$ GeV. The collider cutoff is $q_T\leq18.7$ GeV. Table~\ref{tab:inventory} gives the resulting 764 measurements.
+
+\begin{table*}[!htbp]
+\caption{Data sets used in the fit. The $Q$ and fixed-target $q_T$ ranges are given in GeV. For collider data $M_Z$ denotes the nominal scale. Predictions integrate over the experimental mass range. The last column gives the common fractional normalization used in the likelihood where applicable.}\label{tab:inventory}
+\begin{ruledtabular}\begin{tabular}{lrlp{5.7cm}l}
+Sample & $N$ & $Q$ & Measured observable and treatment & Norm.\\\hline
+HERMES $p,d$ & 251 & 2.29--3.04 & Identified $\pi^\pm,K^\pm$ multiplicities in $P_{hT}$ & ---\\
+COMPASS $d$ & 220 & 2.02--2.75 & $h^\pm$ multiplicities relative to the first $P_{hT}$ bin & ---\\
+E288, 200 GeV & 45 & 4.5--8.5 & Per-nucleon invariant spectrum, $q_T=0.1$--2.1 & 25\%\\
+E288, 300 GeV & 45 & 4.5--8.5 & Per-nucleon invariant spectrum, $q_T=0.1$--2.1 & 25\%\\
+E288, 400 GeV & 78 & 5.5--13.5 & Per-nucleon invariant spectrum, $q_T=0.1$--2.9 & 25\%\\
+E605 & 35 & 7.5--11.0 & Per-nucleon invariant spectrum, $q_T=0.1$--2.7 & 15\%\\
+CDF I, CDF II & 31, 37 & $M_Z$ & Absolute $d\sigma/dq_T$, respectively & 3.9\%, 5.8\%\\
+D0 I & 14 & $M_Z$ & Absolute $d\sigma/dq_T$ & 4.4\%\\
+D0 II & 8 & $M_Z$ & Normalized spectrum, one common profiled amplitude & free\\\hline
+Total & 764 && 471 SIDIS and 293 DY &\\
+\end{tabular}\end{ruledtabular}
+\end{table*}
+
+The two SIDIS experiments constrain complementary regions. For HERMES the mean bin kinematics span $x=0.253$--0.410 and $z=0.219$--0.703. COMPASS spans $x=0.0216$--0.0932 and $z=0.275$--0.650. The two proton distributions shown at fixed $x$ are evaluated at HERMES kinematics.
+
+\subsection{Targets, species and density conventions}
+The HERMES proton and deuteron measurements~\cite{hermes} distinguish charged pions and kaons. For the deuteron we use an incoherent per-nucleon proton--neutron average with isospin rotation of the quark labels and the electromagnetic charge of the struck flavor. The COMPASS tables~\cite{compass} represent unidentified charged hadrons. We use unidentified-hadron fragmentation functions and obtain the negative-hadron channel by charge conjugation. Sixty-four first-bin COMPASS values are needed to predict the denominators of the 220 ratios. The first bins supply the denominators and do not count as additional measurements.
+
+We compare multiplicities per unit $P_{hT}$. For COMPASS the transformation from the published $P_{hT}^2$ bins uses the Jacobian $2P_{hT}$ at the square root of each bin midpoint. The reference bin has its own Jacobian. For central fits we evaluate SIDIS at the reported mean kinematics. A full-bin prediction would integrate the hadronic and inclusive DIS yields over the populated bin separately and take their ratio. The point approximation can matter for low-$P_{hT}$ kaons and is a source of model-systematic dependence.
+
+The DY data~\cite{e288,e605,cdf1,cdf2,d01,d02} enter in their measured units. For fixed-target spectra we integrate over the dilepton mass interval at the quoted $q_T$, at fixed rapidity for E288 or fixed $x_F$ for E605. We form the copper target from the proton and neutron fractions per nucleon. Collider spectra use proton--antiproton flavor assignments and physical boson rapidity integration. CDF Run I is evaluated at the reported $q_T$. CDF Run II and D0 Run I use bin-averaged spectra. The eight D0 Run II points are a normalized shape. Their numerators are integrated over the measured $q_T$ bins and the generated mass range $40<Q<200$ GeV. We divide these yields by their bin widths.
+
+\subsection{Experimental covariance}
+For measurements $y$, predictions $T$ and covariance $C$, the reported statistic is
+\begin{equation}
+ \chi^2=(y-T)^T C^{-1}(y-T),\quad C={\rm diag}(D)+U_cU_c^T+U_nU_n^T.
+ \label{eq:score}
+\end{equation}
+Here $D$ contains independent variances. For HERMES we sum the quoted statistical and systematic variances on the diagonal. The fit uses the available marginal errors, with inter-bin correlations unreported in this input. For a COMPASS group $g$, let $m_0$ be its measured first-bin multiplicity, $m_i$ another measured bin and $v_i$ its raw variance. We fit $r_i=m_i/m_0$ against the model ratio $M_i/M_0$. Linear propagation about the measured values gives
+\begin{equation}
+ C^{g}_{ij}=\delta_{ij}\frac{v_i}{m_0^2}
+      +r_i r_j\frac{v_0}{m_0^2}.
+ \label{eq:compass}
+\end{equation}
+The second term supplies one column of $U_c$ per shared denominator. This construction assumes independent raw errors where additional correlations are unavailable. All 64 reference bins contribute to the covariance.
+
+Seven columns of $U_n$ represent independent normalization shifts for the absolute DY samples. Each entry is the fraction in Table~\ref{tab:inventory} times a fixed reference prediction $t_{0,i}$ on the affected sample. The same reference is used at every iteration, start and experimental draw. This counts the normalization error once. For the eight D0 Run II bins, let $v_i^{\rm th}$ denote the theory bin yield divided by its width and $C_0$ the fixed published diagonal statistical-plus-systematic covariance. The best-fit amplitude is positive and equals
+\begin{equation}
+ \hat a=\frac{(v^{\rm th})^T C_0^{-1}y}{(v^{\rm th})^T C_0^{-1}v^{\rm th}},\qquad
+ T_i=\hat a\,v_i^{\rm th}.
+\end{equation}
+This gives a shape constraint without an external inclusive rate. Missing unfolding correlations and QED migrations limit its interpretation. We quote $\chi^2$ per measured point. Regularization and the positivity barrier are excluded from this statistic. For sampling the experimental covariance we use $U=(U_c,U_n)$.
+\section{Factorization, evolution and perturbative matching}
+\label{sec:matching}
+\subsection{The resummed term}
+Write $b=|\boldsymbol b_T|$, with conjugate momentum $q_T$ at the observable level. Suppressing lepton flux and observable-dependent normalizations, the azimuthally symmetric leading-power term for either process $P$ is
+\begin{equation}
+ W_P(q_T)=\int_0^\infty\frac{b\,db}{2\pi}J_0(bq_T)\,
+ H_P(Q)\,\mathcal L_P(b,Q).
+\end{equation}
+$\mathcal L_{\rm DY}$ sums the two beam assignments $q\bar q$ and $\bar q q$ with neutral-current flavor weights at $x_{1,2}=Q e^{\pm y_B}/\sqrt{s}$, where $y_B$ is the boson rapidity. The SIDIS luminosity pairs an incoming quark or antiquark with the fragmentation leg of the same struck flavor, weighted by its squared electric charge. Gluons contribute through matching and evolution. The physical $b$ enters the Bessel function and the fitted boundaries. The perturbative factors use a regulated argument.
+
+Let $b_0=2e^{-\gamma_E}$ and $b_{\max}=0.7$ GeV$^{-1}$. Our profile is
+\begin{align}
+ b_*&=\frac{b}{\sqrt{1+b^2/b_{\max}^2}},&
+ b_{\rm p}&=\big[b_*^{16}+(b_0/Q)^{16}\big]^{1/16},\\
+ \mu_b&=b_0/b_{\rm p},& \zeta_b&=\mu_b^2 .
+\end{align}
+At $b=0$ the initial scale equals $Q$. At large $b$, $b_*$ approaches $b_{\max}$ and the perturbative scale stays finite. For $1/Q\ll b\ll b_{\max}$, the leading profile corrections in the logarithm are of orders $b^2/b_{\max}^2$ and $(b_0/Qb)^{16}$. The finite-profile treatment follows the motivation of separating small- and large-distance behavior in TMD matching~\cite{collinsmatch}.
+
+The canonical beam and fragmentation legs are convolutions of the small-$b$ Wilson coefficients with the collinear distributions~\cite{ope}. Denote their expansion coefficients, including the longitudinal convolutions, by $A_0,A_1,A_2$ and $B_0,B_1,B_2$. With $a_b=\alpha_s(\mu_b)/(4\pi)$ the pair luminosity entering the resummed cross section is
+\begin{align}
+ [AB]_2={}&A_0B_0+a_b(A_1B_0+A_0B_1)\nonumber\\
+          &+a_b^2(A_2B_0+A_1B_1+A_0B_2).
+ \label{eq:pair}
+\end{align}
+The hard factor is evaluated through two loops at $\mu_H=Q$, time-like for DY and space-like for SIDIS. The matched observable uses this hard factor, the pair luminosity and pair evolution. Terms above second order from multiplying the two matching series are dropped.
+
+For one leg, evolution first changes rapidity at $\mu_b$ and then runs the scale to $Q$ at $\zeta=Q^2$. In the convention $K_{\rm pert}=-2\mathcal D$, the logarithm of its perturbative factor is
+\begin{align}
+ \ln R={}&-\mathcal D(b_{\rm p},\mu_b)\ln\frac{Q^2}{\zeta_b}\nonumber\\
+ &+\int_{\mu_b}^{Q}\frac{d\mu}{\mu}
+ \left[\Gamma_{\rm cusp}^q(\alpha_s)\ln\frac{\mu^2}{Q^2}
+             -\gamma_V^q(\alpha_s)\right].
+ \label{eq:evol}
+\end{align}
+There are two such legs in the observable and one in an individual TMD. The shared learned correction contributes $K_{\rm NP}(b)\ln(Q/Q_0)$ per leg with $Q_0=3$ GeV.
+
+\begin{table}[!htbp]
+\caption{Perturbative content of the regional massless calculation. Orders of the fixed terms count powers relative to the inclusive Born process.}\label{tab:order}
+\begin{ruledtabular}\begin{tabular}{lr}
+Ingredient & Retained content\\\hline
+Quark cusp, running of $\alpha_s$ & 4 loops\\
+Quark noncusp, CS boundary & 3 loops\\
+Hard function, small-$b$ leg coefficients & 2 loops\\
+Common time-like splitting functions & $P_0,P_1,P_2$\\
+DY fixed order and singular projection & through $\alpha_s^2$\\
+SIDIS positive recoil and subtraction & through $\alpha_s$\\
+Inclusive DIS denominator & Born + $\alpha_s$\\
+\end{tabular}\end{ruledtabular}
+\end{table}
+
+Table~\ref{tab:order} defines the unprimed N$^3$LL accuracy of the resummed term. We use the MSHT20 NNLO proton PDFs~\cite{msht}. Identified pions use NNFF1.0~\cite{nnff}, kaons use HAPS-KaFF1.0~\cite{hapska}, and unidentified hadrons use HAPS-hFF1.0~\cite{hapsch}. For the outgoing SIDIS resummed term, we take the signed active-flavor FF boundary immediately below 1.4 GeV for $n_f=3$ or 4.75 GeV for $n_f=4$ and evolve it through the region with common NNLO time-like splitting and coupling using APFEL++ kernels~\cite{apfel}. The matching and evolution then use common splitting functions and the same coupling within each flavor region. The native incoming PDF and the order-$\alpha_s$ fixed SIDIS terms retain their original definitions. The evolution uses four-loop running with three-loop on-shell coupling decoupling. DY fixed-order and singular evaluations use the coupling supplied with the PDF at the hard scale. The conventions agree through their retained canonical orders within a massless region.
+
+The stated resummation accuracy applies within fixed-flavor regions. All selected SIDIS profiles stay within such a region. DY evolution can cross a heavy-quark threshold, where we change the active basis and run the coupling piecewise. Finite heavy-mass matching corrections to the beam, soft and Collins--Soper terms are omitted.
+
+\subsection{Drell--Yan recoil and endpoint bins}
+Let $F_{\rm DY}^{[2]}$ be the Born-relative NNLO fixed-order distribution and $A_{\rm DY}^{[2]}$ its canonical singular overlap with the resummed calculation. With $r=q_T/Q$ our matched DY operator is
+\begin{equation}
+ T_{\rm DY}=F_{\rm DY}^{[2]}+w(r)\,[W_{\rm DY}-A_{\rm DY}^{[2]}].
+ \label{eq:dy-match}
+\end{equation}
+$w=1$ for $r\leq0.15$, $w=0$ for $r\geq0.30$, and between these values $w=1-10t^3+15t^4-6t^5$, with $t=(r-0.15)/0.15$. Thus the low-recoil branch retains the resummation and the finite fixed-order remainder. On the high-recoil branch it gives the fixed-order result. We evaluate the switch inside the kinematic integral, including across bins that straddle a transition.
+
+The hard-scale projection of the beam, hard and evolution terms produces plus distributions in $q_T^2$ and a contact at $q_T=0$. For a bin touching zero we integrate that contact and the plus terms against the bin weight, using the same canonical endpoint convention for the fixed-order contribution. This leaves a finite remainder when the common singular terms cancel. Evaluating a singular density at the bin center would miss the endpoint contribution. We evaluate the fixed-order term with DYTurbo~\cite{dyturbo}. We checked the integrated counterterms order by order, including bins touching zero, and compared representative points at positive recoil with MCFM. Exact inclusive unitarity is not imposed by the finite profile.
+
+\subsection{SIDIS recoil, subtraction and multiplicity}
+Put $Y_+=1+(1-y)^2$ and $Y_L=2(1-y)$, where $y$ is the DIS inelasticity. At positive recoil we compute the transverse and longitudinal fixed-order pieces $F_T^{[1]}$ and $F_L^{[1]}$. The transverse subtraction $A^{[1]}$ is the sum of the canonical singular projection and the short-distance correction associated with the power-16 profile. It is constructed at the hard scale with the nonperturbative factors removed. Define
+\begin{align}
+ f(r)&=\exp[-(r/0.34)^8],\\
+ X(q_T)&=1-\exp[-(q_T/q_0)^4],\qquad q_0=2/3~\mathrm{GeV}.
+\end{align}
+The two contributions to the hadronic numerator are
+\begin{align}
+ \mathcal H_T &= f W_{\rm SIDIS}+X\big(F_T^{[1]}-f A^{[1]}\big),\\
+ \mathcal H_L &= X F_L^{[1]}.\label{eq:sidis-match}
+\end{align}
+$X$ suppresses the positive-recoil term and its weighted subtraction at low momentum. $f$ controls the transition away from resummation and also multiplies the overlap. One depends on a dimensional recoil scale and the other on $q_T/Q$ (Fig.~\ref{fig:match}). Throughout the fitted SIDIS region $f$ exceeds about 0.69, so the resummed term still carries substantial weight. The first nonzero positive-$q_T$ SIDIS term is order $\alpha_s$, hence leading order in that channel. A two-loop small-$b$ leg does not supply the missing order-$\alpha_s^2$ finite recoil.
+
+\begin{figure*}[!htbp]
+\includegraphics[width=.82\textwidth]{matching-weights}
+\caption{Weights in the two matching prescriptions. The dotted vertical line at $q_T/Q=0.30$ marks the SIDIS cut and the end of the DY transition. The right-hand panel gives the separate weight applied to the SIDIS fixed-order and subtraction terms.}\label{fig:match}
+\end{figure*}
+
+In the point convention for these data the calculated multiplicity per $dz\,dP_{hT}$ is
+\begin{equation}
+ M=\frac{2P_{hT}x}{z^2}\,
+   \frac{Y_+\mathcal H_T+Y_L\mathcal H_L}
+        {Y_+ F_2(x,Q)-y^2F_L(x,Q)} .
+ \label{eq:mult}
+\end{equation}
+The factor $1/z^2$ converts $dq_T^2$ to $dP_{hT}^2$. The $2P_{hT}$ converts to the tabulated linear momentum density. Inclusive $F_2$ contains its Born and one-loop terms and inclusive $F_L$ starts at one loop. For COMPASS this operation is performed at both momenta before taking the ratio in Eq.~(\ref{eq:compass}). We require the resulting observable to be positive.
+
+\section{Neural boundaries and numerical checks}
+A 1,570-parameter network uses feature-wise linear modulation to condition the incoming and outgoing boundaries on species and longitudinal momentum fraction. The nonperturbative Collins--Soper kernel $K_{\rm NP}(\bt)$ is shared. For example, the incoming proton density is reconstructed as
+\begin{gather}
+ x f_1^q(x,\kt;Q)=\frac{x}{2\pi}\int_0^\infty db\,b J_0(b\kt)\,\widetilde f_q(x,b;Q),\\
+ \widetilde f_q=[C\otimes f]_q\,R_{\rm pert}\,F_{q,\rm NP}
+                 \exp\!\left[K_{\rm NP}(b)\ln(Q/Q_0)\right],
+\end{gather}
+where $Q_0=3$ GeV, $\mu=Q$ and $\zeta=Q^2$ for the reported distributions. The Fourier transform for fragmentation has the same form. We report $zD_1(z,\kt)$ in partonic momentum. The hadronic momentum is $P_{hT}=z\kt$ for this single-leg conversion, with a density Jacobian $1/z^2$.
+
+The boundary for leg $\ell$ and species $q$ takes the form
+\begin{equation}
+ F^{\ell q}_{\rm NP}(\xi,b)=\exp\!\left[-\int_0^{b^2}dt\,
+                      \rho_{\ell q}(\xi,t)\right],\qquad \rho_{\ell q}\geq0,
+\end{equation}
+with $\xi=x$ for a proton distribution and $\xi=z$ for fragmentation. A softplus activation keeps the rates positive at the radial knots. We interpolate them linearly in $t$ before integrating, so each boundary decreases from unity at $b=0$. For the common kernel we use 73 parameters in a separate network. With $s=(b/1~\mathrm{GeV}^{-1})^2$ and $v=s/(1+s)$, its output is $K_{\rm NP}=v\,n(v,v^2,v(1-v),\ln(1+s))$, where $n$ has one hidden layer of 12 $\tanh$ units and a linear output. This construction gives $K_{\rm NP}=O(b^2)$ at the origin and a finite fitted limit at large $b$. Its sign is free. Saturation is a model assumption~\cite{collinsrogers}. For incoming light quarks and antiquarks we add to $\chi^2/N$ a penalty of $0.25\langle[(F_{\rm NP}-F_{\rm ref})/\max(F_{\rm ref},0.10)]^2\rangle$. The reference is the median incoming boundary from 24 DY fits. The average gives equal weight to the sampled flavors, eight $x$ values from 0.001 to 0.7, and radial nodes in $0.1\leq b\leq2$ GeV$^{-1}$. At large $b$ the incoming rate has a floor $1/L^2$, with $L=16$ GeV$^{-1}$. At the knots we add $\Delta_q b^2/(4~\mathrm{GeV}^{-2}+b^2)$, with $(\Delta_u,\Delta_d,\Delta_s)=(0.16,0.16,0.32)$ GeV$^2$. These choices are common to all starts. Their effect is particularly important at $k_T=0$, where the radial integral weights the tail by $b\,db$ with no oscillatory suppression.
+
+We minimize the objective with a damped Gauss--Newton method and a trust region. We impose positivity on the complete cross sections and multiplicities, allowing individual perturbative contributions to carry either sign. This distinction matters for kaon production, where cancellations between terms can be large. We check candidate solutions with independent radial and bin-integration rules. In earlier fits, refining the quadrature moved some predictions by more than three experimental standard deviations despite a small nominal $\chi^2$.
+
+\section{Central fits and comparison with published distributions}
+We compare 22 of the 24 independent initializations at the first crossing of $\chi^2/N\simeq1.61$, using the nearest accepted iterate. Two initializations did not yield a validated fit for this comparison. Selection uses only the agreement with the measured spectra. The resulting spread describes solutions at comparable stages of optimization.
+
+Most of the tension with the data comes from DY. For a representative solution, $\chi^2/N$ is 0.90 for SIDIS (1.27 for HERMES and 0.47 for COMPASS) and 2.76 for DY. Fixed-target DY accounts for much of the discrepancy. Before normalization shifts, the fit lies below 190 of the 203 fixed-target measurements (Fig.~\ref{fig:res} and Appendix~\ref{app:spectra}). MAPTMD22 reports an overall $\chi^2/N$ of 1.06 with a different selection, uncertainty model and perturbative prescription~\cite{map22}.
+
+\begin{figure}[!htbp]
+\includegraphics[width=\columnwidth]{residuals}
+\caption{Residuals $(y_i-T_i)/\sqrt{C_{ii}}$ for a representative fit, before normalization shifts. The dot marks the median, the thick line the interquartile range and the thin line the full range. The numbers give the sample sizes.}\label{fig:res}
+\end{figure}
+
+
+
+\subsection{SIDIS spectra in measured and absolute units}
+For a hadron $h$ define the azimuth-integrated absolute spectrum
+$S_h=d^4\sigma^h/(dx\,dQ^2\,dz\,dP_{hT})$.
+In the point-kinematics convention of this fit it is related to the differential multiplicity in Eq.~(\ref{eq:mult}) by
+\begin{align}
+ S_h &= M_h\,\frac{d^2\sigma_{\rm DIS}}{dx\,dQ^2},\nonumber\\
+ \frac{d^2\sigma_{\rm DIS}}{dx\,dQ^2}
+ &= \frac{2\pi\alpha_{\rm em}^2}{x Q^4}
+    \big[Y_+ F_2(x,Q)-y^2 F_L(x,Q)\big].
+ \label{eq:sidis-absolute}
+\end{align}
+We evaluate both factors at the reported mean kinematics with the same target and inclusive structure functions. We use the one-photon approximation with a massless lepton and $\alpha_{\rm em}\simeq1/137$. For COMPASS, the first-bin normalization cancels in the fitted ratios. The absolute prediction therefore uses the underlying multiplicity in each bin.
+
+\begin{figure*}[tb]
+\includegraphics[width=.96\textwidth]{sidis-absolute}
+\caption{SIDIS fits and absolute cross-section predictions versus measured hadron transverse momentum. The upper panels compare measurements (symbols with marginal experimental errors) with their fitted observable. The lower panels show the corresponding $S_h$ from Eq.~(\ref{eq:sidis-absolute}), in nb GeV$^{-3}$, evaluated at the reported mean kinematics of each row. Solid and dashed lines give the 22-start means for positive and negative hadrons. Shading spans the predictions from all 22 starts. HERMES proton pions and kaons have $x\simeq0.254$, $0.65<z<0.72$. COMPASS deuteron hadrons have $x=0.0932$, $z=0.65$ and $Q^2=7.57$ GeV$^2$.}\label{fig:sidis-charge}
+\end{figure*}
+The distinction is visible in Fig.~\ref{fig:sidis-charge}. The fitted COMPASS ratios cluster more closely than the absolute charged-hadron predictions. HERMES measures the yield per inclusive DIS event~\cite{hermes} and thus retains information on the multiplicity normalization. In the proton bin shown, the positive-pion yield is well described while the negative-pion prediction lies below the data. The absolute spectra in the lower panels include the calculated DIS normalization.
+
+\subsection{Impact-parameter and momentum-space distributions}
+Figure~\ref{fig:impact} shows the dimensionless impact-parameter distributions for the proton and for fragmentation into a positive pion. We transform each fit separately. The radial measure $b\,db/(2\pi)$ gives the momentum-space densities their units of GeV$^{-2}$.
+
+\begin{figure*}[!htbp]
+\includegraphics[width=.76\textwidth]{impact}
+\caption{Signed impact-parameter TMDs for $u$ and $d$. The top panels show the incoming proton. The bottom panels show fragmentation into a positive pion at the $z$ of the corresponding HERMES slice. Curves are means across 22 starts and shading gives the empirical 16th--84th percentiles at fixed data and fixed collinear inputs. Vertical axes have separate linear scales.}\label{fig:impact}
+\end{figure*}
+At $x=0.254$ the mean proton $u$ distribution falls from 0.57 to 0.17 between $b=2$ and 4 GeV$^{-1}$. Over the same interval the corresponding pion fragmentation distribution falls from 0.14 to 0.0024. The proton density thus receives appreciable contributions from distances at which the pion distribution is already small. Figure~\ref{fig:soft} shows the fitted boundaries and their common evolution kernel. At $b=4$ GeV$^{-1}$ the median $K_{\rm NP}$ is $-0.93$, with a central 68\% interval of $[-0.97,-0.90]$ across starts.
+
+\begin{figure*}[!htbp]
+\includegraphics[width=.84\textwidth]{boundaries-kernel}
+\caption{Learned factors entering the same single-leg distributions. The left panel shows the $u$ incoming boundary at $x=0.254$ and the $u\to\pi^+$ boundary at $z=0.334$. The right panel gives the shared additive $K_{\rm NP}$ in the convention of Eq.~(\ref{eq:evol}) used in the factor $\exp[K_{\rm NP}\ln(Q/Q_0)]$. Lines are means and shading gives the pointwise 16th--84th start percentiles. Both quantities are dimensionless.}\label{fig:soft}
+\end{figure*}
+
+
+\begin{figure*}[!htbp]
+\includegraphics[width=.84\textwidth]{proton}
+\caption{Signed proton $xf_1(x,k_T;Q)$ at two measured kinematics. The shaded region spans the 22 central-data starts. The comparison uses the central distributions of PV17 and MAPTMD22 at the same $x,Q,k_T$ and normalization. The different extractions use their own collinear inputs, evolution and nonperturbative parameters.}\label{fig:proton}
+\end{figure*}
+
+Near $k_T=0$ at $x=0.254$, the mean proton $u$ density is 0.64 GeV$^{-2}$, compared with 0.50 in PV17 and 0.44 in MAPTMD22 (Fig.~\ref{fig:proton}). For $d$ the respective values are 0.32, 0.29 and 0.22 GeV$^{-2}$. Our mean $u$ density crosses zero near 1.1 GeV, while both published central distributions cross near 1.5 GeV. At $x=0.41$ our peaks lie between the two published values. These comparisons use the same $xf_1$ convention and kinematics. The extractions differ in their collinear inputs, evolution and nonperturbative parametrizations.
+
+\subsection{Fixed-scale proton surfaces}
+The small spread at $x=0.254$ is local. Figure~\ref{fig:surf} shows the proton distributions over $0.022\leq x\leq0.41$ at fixed $Q=2.29$ GeV. We evaluate the matched distributions on 32 values of $x$ and 61 values of $k_T$ up to 3 GeV. Each point includes the flavor-dependent boundary and its evolution.
+
+At $x=0.087$, the standard deviations of the $u$ and $d$ peaks are about 54\% and 93\% of their respective means. At $x=0.254$ these fractions are 2\% and 1\%. The two regions sample different SIDIS observables. COMPASS measures unidentified charged hadrons at lower $x$, while HERMES distinguishes pions and kaons at higher $x$. The interval between their $x$ ranges has no direct SIDIS coverage in this fit.
+
+\begin{figure*}[tb]
+\includegraphics[width=.98\textwidth]{proton-surfaces}
+\caption{Proton $u$ and $d$ surfaces at fixed scale. Height is the signed median of $xf_1(x,k_T;Q)$ across 22 starts at $Q=2.29$ GeV. The gray curves mark four evaluated $x$ slices on the logarithmic axis. Color gives the relative half-width of the central 68\% interval across starts, with measurements and collinear inputs fixed. Following Ref.~\cite{dyonly}, its denominator is the larger of $|q_{50}|$ and 5\% of the maximum $|q_{50}|$ along the same flavor and $x$ slice. The common scale saturates at 200\%. Shape-preserving interpolation between evaluated nodes is for display.}\label{fig:surf}
+\end{figure*}
+
+\section{Separate uncertainty estimates}
+\subsection{Initialization and experimental sampling}
+We use the sample standard deviation across the 22 fits to quantify the variation with initialization at fixed data, collinear inputs and regularization.
+
+For experimental variation we generate four independent data vectors,
+\begin{equation}
+ y_r=y+{\rm diag}(\sqrt{D})\,\epsilon_r+U\eta_r ,
+\end{equation}
+where $\epsilon_r$ and $\eta_r$ have independent standard-normal components. The term $U\eta_r$ accounts for correlated shifts across bins. We refit each of the four data sets from two solutions chosen for their different proton $u$ peaks at $x=0.254$. One lies near the ensemble center and the other has a lower peak. We also continue each solution on the original data, giving eight fluctuated-data fits and two controls. Each is allowed 24 optimizer iterations and has its own profiled D0 normalization. For each starting solution the experimental width is the sample standard deviation of the four differences $F_{s,r}-F_{s,0}$ from its own unfluctuated control.
+
+
+
+\begin{table*}[!htbp]
+\caption{Proton peaks and their pointwise uncertainties at $k_T=0$, in GeV$^{-2}$. The mean and start spread use 22 initializations. The experimental column gives the smaller and larger widths obtained by refitting the same four fluctuations from two solutions. The PDF column gives the direct Hessian width with the network fixed at the solution with the typical $u$ peak.}\label{tab:peaks}
+\begin{ruledtabular}\begin{tabular}{ccccccc}
+$x$ & $Q$ [GeV] & Flavor & Mean $xf_1$ & Starts & Experimental & PDF \\
+\hline
+0.254 & 2.29 & $u$ & 0.64 & 0.013 & 0.0039--0.017 & 0.0093 \\
+0.254 & 2.29 & $d$ & 0.32 & 0.0031 & 0.0037--0.0039 & 0.0086 \\
+0.410 & 3.04 & $u$ & 0.38 & 0.0040 & 0.00047--0.010 & 0.0058 \\
+0.410 & 3.04 & $d$ & 0.14 & 0.00012 & 0.000065--0.000072 & 0.0052 \\
+\end{tabular}\end{ruledtabular}
+\end{table*}
+\begin{figure*}[!htbp]
+\includegraphics[width=.81\textwidth]{widths}
+\caption{Contributions to the pointwise spread of the proton distributions. The two experimental curves use the same four fluctuations and start from fits with a typical or lower $u$ peak at $x=0.254$. The PDF variation uses fixed network parameters.}\label{fig:widths}
+\end{figure*}
+
+The experimental response depends on the flavor and the starting fit (Table~\ref{tab:peaks} and Fig.~\ref{fig:widths}). At $x=0.254$ both solutions give an experimental width near 0.004 GeV$^{-2}$ for $d$. For $u$, one gives a similar width and the other gives 0.017 GeV$^{-2}$, larger than the initialization spread. With only four independent fluctuations the experimental widths have substantial sampling uncertainty. The widths describe the response over these short refits. The dependence of the widths on further optimization remains unresolved.
+
+\subsection{Direct collinear PDF and FF response}
+To isolate the direct collinear dependence, we fix the network at the solution with a typical $u$ peak, vary the input PDF or FF, recompute the small-$b$ matching through second order and transform to momentum space. For MSHT20 we use all 32 eigenvector pairs and the symmetric Hessian width $\tfrac12[\sum_i(F_i^+-F_i^-)^2]^{1/2}$ at 68\% confidence. At $x=0.41$ the direct PDF width for $d$ is about 0.005 GeV$^{-2}$, over forty times the spread across starts.
+
+For $\pi^+$ fragmentation we evolve each NNFF member from the same fixed-flavor reference scale. Varying the FF directly changes the outgoing TMD (Table~\ref{tab:ff}). An FF can also change the proton TMD indirectly if the SIDIS measurements favor a different proton distribution after refitting. Our fixed-network calculation measures the direct response. A joint propagation would also need the kaon and unidentified-hadron FF uncertainties and any correlations from data shared with the FF extraction.
+
+\begin{figure*}[!htbp]
+\includegraphics[width=.84\textwidth]{pion-momentum}
+\caption{Signed $u,d\to\pi^+$ momentum-space TMDs at $z=0.334$, $Q=2.29$ GeV. The line uses the central NNFF input at fixed network parameters. Shading gives the empirical 16th--84th percentiles from all 100 FF members at the same weights. Here $k_T$ is partonic transverse momentum. Table~\ref{tab:ff} also gives the tail-sensitive sample standard deviations.}\label{fig:pion-k}
+\end{figure*}
+Figure~\ref{fig:pion-k} shows the FF-member interval as a function of partonic $k_T$.
+\begin{table}[!htbp]
+\caption{Effect of collinear FF variation on the $\pi^+$ peak $zD_1(z,0;Q)$ in GeV$^{-2}$ at fixed network parameters. We give the central NNFF prediction and the standard deviation and 16th--84th percentiles across the 100 replicas. The $z$ values are 0.334 and 0.337, respectively.}\label{tab:ff}
+\begin{ruledtabular}\begin{tabular}{ccccc}
+$Q$ [GeV] & Quark & Member 0 & FF SD & 16th--84th\\\hline
+2.29 & u & 0.11 & 0.11 & [0.089, 0.14]\\
+2.29 & d & 0.026 & 0.053 & [0.019, 0.036]\\
+3.04 & u & 0.1 & 0.1 & [0.082, 0.13]\\
+3.04 & d & 0.027 & 0.055 & [0.019, 0.038]\\
+\end{tabular}\end{ruledtabular}
+\end{table}
+For $u\to\pi^+$ at $z\simeq0.33$, the central input gives a peak $zD_1(z,0)\simeq0.11$ GeV$^{-2}$. The middle 68\% of the members span 0.089--0.14 GeV$^{-2}$, yet the sample standard deviation is 0.11 GeV$^{-2}$. A single member accounts for nearly three quarters of the variance. Its negative peak can be traced to a negative collinear $u$ fragmentation function at the input scale. We retain this member in both summaries. The signed quantity here is a fragmentation function, while positivity in the fit applies to complete measured observables.
+
+
+
+
+\section{Recovery of known proton distributions and evolution}
+\label{sec:closure}
+To study what can be inferred from agreement with the spectra, we use fitted solutions to generate synthetic measurements. This gives us both the cross sections and the proton distributions that produced them. All tests use the experimental covariance of the 764-point sample and profile the D0 Run II normalization as in the data fit.
+
+\begin{figure*}[!htbp]
+\includegraphics[width=.83\textwidth]{closure-held-out}
+\caption{Change in the inferred $u$ or $d$ peak when the generating solution is omitted from the comparison. Each point represents one generator and its closest alternative. The horizontal coordinate gives the change in $\chi^2$ per measurement and the vertical coordinate the difference between inferred and generating peaks at $x=0.254$ and $Q=2.29$ GeV.}\label{fig:recover}
+\end{figure*}
+
+We first consider a limited choice among the 22 fitted solutions. Each in turn generates noiseless measurements, and we select the best description from the other 21. Substituting the closest alternative costs a median $\Delta\chi^2/N$ of about 0.03. At $x=0.254$ the inferred proton peak can shift by as much as 0.029 GeV$^{-2}$ for $u$ and 0.011 GeV$^{-2}$ for $d$ (Fig.~\ref{fig:recover}). When the generator is among the choices, the fit identifies it in all noiseless tests and in 97\% of 704 tests with correlated experimental fluctuations (32 per generator). Thus the data can often distinguish a specified set of alternatives, even when some of their predicted spectra are fairly close.
+
+
+
+We next generate a noiseless data vector from one fitted solution and vary all 1,570 parameters from a second solution obtained on the measured data. The generating model gives exactly zero data $\chi^2$. The refit retains the original reference penalty, positivity conditions and profiled normalization. We track the data $\chi^2$ separately from the regularized objective. Figure~\ref{fig:trajectory} shows the spectra, proton peaks and kernel along this single trajectory.
+
+\begin{figure*}[tb]
+\includegraphics[width=.98\textwidth]{closure-trajectory}
+\caption{Noiseless closure from an independent starting solution. The left panel shows data $\chi^2$ per synthetic measurement. The center shows signed errors in the $u$ and $d$ peaks of $xf_1$ relative to the generating values at $(x,Q/\mathrm{GeV})=(0.254,2.29)$ and $(0.410,3.04)$. The right panel shows signed differences in the dimensionless soft kernel at three transverse separations. Each curve joins independently checked endpoints. The horizontal coordinate counts all accepted updates, including those after the endpoint selected in a block.}
+\label{fig:trajectory}
+\end{figure*}
+
+The data $\chi^2/N$ falls from 0.113 to 0.0095 over 1,822 accepted updates. We stopped after two consecutive blocks of up to 48 attempted iterations in which both the data score and the data-plus-reference score changed by less than $10^{-4}$ per point and the checked $u,d$ curves moved by less than $10^{-3}$ GeV$^{-2}$ at $k_T\leq0.20$ GeV on both slices. This is a practical stability criterion for these observables. An independent evaluation with refined quadrature gives $\chi^2/N=0.0096$.
+
+At $x=0.254$ the final $u$ and $d$ peaks lie 3.6\% and 2.1\% below their inputs. At $x=0.410$ the deficits are 2.3\% and 2.6\%. The kernel shows a different pattern. At $b_T=2~\mathrm{GeV}^{-1}$ the input is $-0.388$ and the refit gives $-0.500$. At $b_T=4~\mathrm{GeV}^{-1}$ the corresponding values are $-0.911$ and $-0.975$. These comparisons use the same perturbative prescription in the generator and refit. Kernel stationarity was outside the stopping criterion. The residuals quantify recovery for this single injection and do not define an uncertainty band.
+
+\section{Conclusions}
+The combined DY and SIDIS data constrain the proton light-quark distributions unevenly in $x$. Near $x=0.25$ the low-$k_T$ peaks agree to within a few percent across initializations, even though their central values exceed the published PV17 and MAPTMD22 peaks at the same kinematics. At $x\simeq0.09$ equally good descriptions of the data allow a much broader range of proton distributions. The fit also systematically underestimates the fixed-target DY spectra before normalization shifts.
+
+In the noiseless refit, the four proton peaks tested at $x=0.254$ and 0.410 settled within 2--4\% of the generating values. Recovery of the evolution kernel was less accurate at intermediate transverse separation. At $b_T=2~\mathrm{GeV}^{-1}$ its fitted magnitude exceeded the input by 29\%. Thus a small spectral discrepancy can coexist with a residual ambiguity in how the fit assigns transverse structure to the boundaries and their common evolution. The size of that discrepancy is specific to this generator, starting solution and model family. Measurements spanning additional hard scales at overlapping longitudinal kinematics would test that separation more directly.
+
+The initialization spread, four-draw experimental response and fixed-network collinear variations address distinct sources of uncertainty. The short experimental refits and the absence of a simultaneous PDF and FF propagation limit the precision that can be assigned to individual distributions.
+
+\clearpage
+\onecolumngrid
+\appendix
+\section{Comparison with measured spectra}\label{app:spectra}
+Figures~\ref{fig:fixed-dy} and \ref{fig:collider-dy} show all 293 fitted DY measurements. The three E288 beam energies have median fit-to-data ratios of 0.69, 0.63 and 0.66, respectively. For E605 this ratio is 0.74. Of the 203 fixed-target measurements, 190 lie above the 22-start mean before nuisance shifts. At collider energies the median fit-to-data ratios range from 0.92 (CDF Run I) to 1.01 (D0 Run I). The correlated likelihood accounts for the common normalization within each sample.
+
+\begingroup
+\makeatletter\def\@captype{figure}\makeatother
+\centering
+\par\begin{minipage}{\textwidth}\centering\includegraphics[width=.73\textwidth]{dy-fixed-target}
+\caption{All 203 fixed-target DY measurements. Each color identifies the dilepton mass at the center of a mass interval. Markers and vertical bars show the measured invariant cross section and marginal error. Lines join the mean predictions of the 22 starts evaluated at the quoted momenta. Shading gives their full range. Curves use physical units without vertical offsets.}\label{fig:fixed-dy}
+\end{minipage}\par\medskip
+\par\begin{minipage}{\textwidth}\centering\includegraphics[width=.73\textwidth]{dy-collider}
+\caption{All 90 collider DY measurements. The first three panels give absolute spectra. D0 Run II gives a normalized shape with a separately profiled amplitude at each start. The theory uses the point or bin convention of each sample.}\label{fig:collider-dy}
+\end{minipage}\par\endgroup
+
+\clearpage
+\twocolumngrid
+\bibliography{references}
+\end{document}

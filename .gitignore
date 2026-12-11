@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+/controlled-fit/closure.pdf
